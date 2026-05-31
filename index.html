@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Español 3 — Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,700;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #17171e;
+    --card: #1e1e28;
+    --border: #2e2e3e;
+    --accent: #c8f560;
+    --accent2: #f5a623;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --correct: #4caf82;
+    --wrong: #e05c5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    padding: 24px 32px 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+  header span { color: var(--muted); font-size: 0.8rem; }
+
+  .controls {
+    width: 100%;
+    max-width: 860px;
+    padding: 20px 16px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .category-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    transition: all 0.15s;
+  }
+  .category-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .category-btn.active { background: var(--accent); color: #0e0e12; border-color: var(--accent); font-weight: 600; }
+
+  .mode-bar {
+    width: 100%;
+    max-width: 860px;
+    padding: 8px 16px 0;
+    display: flex;
+    gap: 8px;
+  }
+  .mode-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    transition: all 0.15s;
+  }
+  .mode-btn.active { border-color: var(--accent2); color: var(--accent2); background: rgba(245,166,35,0.08); }
+
+  /* FLASHCARD MODE */
+  #flashcard-section {
+    width: 100%;
+    max-width: 860px;
+    padding: 24px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
+  .card-counter { color: var(--muted); font-size: 0.75rem; align-self: flex-end; }
+
+  .flashcard {
+    width: 100%;
+    height: 260px;
+    perspective: 1000px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .flashcard-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(.4,0,.2,1);
+  }
+  .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 32px;
+    text-align: center;
+    gap: 12px;
+  }
+  .card-front {
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .card-back {
+    background: linear-gradient(135deg, #1e2830, #1e1e28);
+    border: 1px solid #3a4a3a;
+    transform: rotateY(180deg);
+  }
+
+  .card-tag {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border: 1px solid var(--border);
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .card-word {
+    font-family: 'Fraunces', serif;
+    font-size: 2.2rem;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .card-hint { font-size: 0.72rem; color: var(--muted); }
+  .card-translation {
+    font-family: 'Fraunces', serif;
+    font-size: 1.9rem;
+    font-weight: 300;
+    color: var(--accent);
+    line-height: 1.3;
+  }
+  .card-notes { font-size: 0.72rem; color: #6dba8c; margin-top: 4px; max-width: 300px; }
+
+  .nav-buttons {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+  }
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 28px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    transition: all 0.15s;
+    flex: 1;
+    max-width: 160px;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .shuffle-btn {
+    background: rgba(200,245,96,0.08);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* QUIZ MODE */
+  #quiz-section {
+    width: 100%;
+    max-width: 860px;
+    padding: 24px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .quiz-question {
+    font-family: 'Fraunces', serif;
+    font-size: 1.7rem;
+    font-weight: 300;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .quiz-q-tag { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+  .quiz-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .quiz-choice {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 16px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    text-align: left;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .quiz-choice:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+  .quiz-choice.correct { border-color: var(--correct); background: rgba(76,175,130,0.12); color: var(--correct); }
+  .quiz-choice.wrong { border-color: var(--wrong); background: rgba(224,92,92,0.1); color: var(--wrong); }
+  .quiz-choice:disabled { cursor: default; }
+  .quiz-score { color: var(--muted); font-size: 0.78rem; display: flex; justify-content: space-between; }
+  .quiz-score span { color: var(--accent); }
+  .next-q-btn {
+    background: var(--accent);
+    color: #0e0e12;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.15s;
+  }
+  .next-q-btn:hover { opacity: 0.85; }
+  .next-q-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* BROWSE MODE */
+  #browse-section {
+    width: 100%;
+    max-width: 860px;
+    padding: 16px;
+    display: none;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .browse-table { width: 100%; border-collapse: collapse; }
+  .browse-table th {
+    text-align: left;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .browse-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(46,46,62,0.5);
+    font-size: 0.8rem;
+    vertical-align: top;
+  }
+  .browse-table tr:hover td { background: var(--surface); }
+  .es-word { color: var(--accent2); }
+  .en-word { color: var(--text); }
+  .cat-badge {
+    font-size: 0.6rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Español 3</h1>
+  <span>Valeria · N3 Review Deck</span>
+</header>
+
+<div class="controls" id="categories"></div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('flash')">⬛ Flashcards</button>
+  <button class="mode-btn" onclick="setMode('quiz')">✦ Quiz</button>
+  <button class="mode-btn" onclick="setMode('browse')">≡ Browse</button>
+</div>
+
+<!-- FLASHCARD -->
+<div id="flashcard-section">
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog"></div></div>
+  <div class="card-counter" id="counter"></div>
+  <div class="flashcard" id="fc" onclick="flipCard()">
+    <div class="flashcard-inner">
+      <div class="card-face card-front">
+        <div class="card-tag" id="fc-tag"></div>
+        <div class="card-word" id="fc-word"></div>
+        <div class="card-hint">tap to reveal</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-tag">translation</div>
+        <div class="card-translation" id="fc-trans"></div>
+        <div class="card-notes" id="fc-notes"></div>
+      </div>
+    </div>
+  </div>
+  <div class="nav-buttons">
+    <button class="nav-btn" id="prev-btn" onclick="prevCard()">← Prev</button>
+    <button class="nav-btn shuffle-btn" onclick="shuffleDeck()">⇌ Shuffle</button>
+    <button class="nav-btn" id="next-btn" onclick="nextCard()">Next →</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-section" class="hidden">
+  <div class="quiz-score">
+    <span>Score: <span id="q-score">0</span> / <span id="q-total">0</span></span>
+    <span id="q-streak"></span>
+  </div>
+  <div class="quiz-question">
+    <div class="quiz-q-tag">Translate to Spanish</div>
+    <div id="q-word" style="font-size:2rem;font-family:'Fraunces',serif;font-weight:300"></div>
+  </div>
+  <div class="quiz-choices" id="q-choices"></div>
+  <button class="next-q-btn" id="next-q" onclick="nextQuestion()" disabled>Next Question →</button>
+</div>
+
+<!-- BROWSE -->
+<div id="browse-section">
+  <input class="search-input" id="search" placeholder="Search Spanish or English..." oninput="renderBrowse()">
+  <table class="browse-table">
+    <thead><tr><th>Spanish</th><th>English</th><th>Category</th></tr></thead>
+    <tbody id="browse-body"></tbody>
+  </table>
+</div>
+
+<script>
+const ALL_CARDS = [
+  // TENER EXPRESSIONS
+  {es:"Tener hambre", en:"to be hungry", cat:"Tener Expressions"},
+  {es:"Tener sed", en:"to be thirsty", cat:"Tener Expressions"},
+  {es:"Tener frío", en:"to be cold", cat:"Tener Expressions"},
+  {es:"Tener calor", en:"to be hot", cat:"Tener Expressions"},
+  {es:"Tener que + infinitivo", en:"to have to + verb", cat:"Tener Expressions"},
+  {es:"Tener miedo (de)", en:"to be afraid (of)", cat:"Tener Expressions"},
+  {es:"Tener sueño", en:"to be sleepy", cat:"Tener Expressions"},
+  {es:"Tener prisa", en:"to be in a hurry", cat:"Tener Expressions"},
+  {es:"Tener éxito", en:"to be successful", cat:"Tener Expressions"},
+  {es:"Tener suerte", en:"to be lucky", cat:"Tener Expressions"},
+  {es:"Tener # años", en:"to be ... years old", cat:"Tener Expressions"},
+  {es:"Tener razón", en:"to be right", cat:"Tener Expressions"},
+  {es:"Tener celos", en:"to be jealous", cat:"Tener Expressions"},
+  {es:"Tener cuidado", en:"to be careful", cat:"Tener Expressions"},
+  {es:"Tener dolor de + parte del cuerpo", en:"to have pain in + body part", cat:"Tener Expressions"},
+  // VOCAB – HACER LAS PACES
+  {es:"abrazar / un abrazo", en:"to hug / a hug", cat:"Hacer las Paces"},
+  {es:"aceptar", en:"to accept", cat:"Hacer las Paces"},
+  {es:"admitir un error", en:"to admit a mistake", cat:"Hacer las Paces"},
+  {es:"besar / un beso", en:"to kiss / a kiss", cat:"Hacer las Paces"},
+  {es:"chismear / el chisme", en:"to gossip / gossip", cat:"Hacer las Paces"},
+  {es:"cometer un error", en:"to commit a mistake", cat:"Hacer las Paces"},
+  {es:"comunicar / la comunicación", en:"to communicate", cat:"Hacer las Paces"},
+  {es:"convencer (e-ie)", en:"to convince", cat:"Hacer las Paces"},
+  {es:"convenirle (e-ie)", en:"to suit / to be worth it", cat:"Hacer las Paces"},
+  {es:"disculparse / una disculpa", en:"to apologize / an apology", cat:"Hacer las Paces"},
+  {es:"discutir", en:"to argue / to discuss", cat:"Hacer las Paces"},
+  {es:"estar resentido/a", en:"to resent", cat:"Hacer las Paces"},
+  {es:"hacer caso a", en:"to listen to / pay attention to", cat:"Hacer las Paces"},
+  {es:"hacer las paces", en:"to make peace", cat:"Hacer las Paces"},
+  {es:"insultar", en:"to insult", cat:"Hacer las Paces"},
+  {es:"jurar", en:"to swear", cat:"Hacer las Paces"},
+  {es:"lastimar(se)", en:"to hurt (oneself)", cat:"Hacer las Paces"},
+  {es:"maltratar", en:"to mistreat", cat:"Hacer las Paces"},
+  {es:"mentir (e-ie)", en:"to lie", cat:"Hacer las Paces"},
+  {es:"ofender", en:"to offend", cat:"Hacer las Paces"},
+  {es:"olvidarse de", en:"to forget", cat:"Hacer las Paces"},
+  {es:"pedir perdón", en:"to ask for forgiveness", cat:"Hacer las Paces"},
+  {es:"perdonar", en:"to forgive", cat:"Hacer las Paces"},
+  {es:"¡Qué lástima!", en:"What a shame / pity!", cat:"Hacer las Paces"},
+  {es:"¡Qué lata!", en:"What a drag!", cat:"Hacer las Paces"},
+  {es:"sentirse (e-ie)", en:"to feel", cat:"Hacer las Paces"},
+  {es:"tal vez + subjuntivo", en:"maybe + subjunctive", cat:"Hacer las Paces"},
+  {es:"unirse con", en:"to unite with / to join", cat:"Hacer las Paces"},
+  {es:"portarse", en:"to behave", cat:"Hacer las Paces"},
+  {es:"llevarse bien/mal", en:"to get along well/badly", cat:"Hacer las Paces"},
+  {es:"echarle la culpa", en:"to blame", cat:"Hacer las Paces"},
+  // LA FAMILIA
+  {es:"el bisabuelo/a", en:"great-grandfather/mother", cat:"La Familia"},
+  {es:"los familiares / los parientes", en:"relatives / family members", cat:"La Familia"},
+  {es:"los gemelos", en:"the twins (fraternal)", cat:"La Familia"},
+  {es:"el hermanastro/a", en:"stepbrother/sister", cat:"La Familia"},
+  {es:"el medio hermano/a", en:"half-brother/sister", cat:"La Familia"},
+  {es:"el hijo/a", en:"son/daughter", cat:"La Familia"},
+  {es:"la madrastra", en:"stepmother", cat:"La Familia"},
+  {es:"el padrastro", en:"stepfather", cat:"La Familia"},
+  {es:"los mellizos", en:"twins (identical)", cat:"La Familia"},
+  {es:"el nieto/a", en:"grandson/daughter", cat:"La Familia"},
+  {es:"el primo/a", en:"cousin", cat:"La Familia"},
+  {es:"el prometido/a", en:"fiancé/fiancée", cat:"La Familia"},
+  {es:"el esposo/a", en:"husband/wife/spouse", cat:"La Familia"},
+  {es:"el tío/a", en:"uncle/aunt", cat:"La Familia"},
+  {es:"el sobrino/a", en:"nephew/niece", cat:"La Familia"},
+  {es:"casarse (con)", en:"to marry", cat:"La Familia"},
+  {es:"comprometerse (con)", en:"to become engaged", cat:"La Familia"},
+  {es:"dar a luz a", en:"to give birth to", cat:"La Familia"},
+  {es:"contar (o-ue)", en:"to tell", cat:"La Familia"},
+  {es:"estar divorciado/a", en:"to be divorced", cat:"La Familia"},
+  {es:"divorciarse (de)", en:"to divorce", cat:"La Familia"},
+  {es:"estar casado/a con", en:"to be married to", cat:"La Familia"},
+  {es:"estar enamorado/a (de)", en:"to be in love (with)", cat:"La Familia"},
+  {es:"extrañar (a alguien)", en:"to miss somebody", cat:"La Familia"},
+  {es:"extrañarle", en:"to find weird/strange", cat:"La Familia"},
+  {es:"graduarse (de)", en:"to graduate", cat:"La Familia"},
+  {es:"nacer", en:"to be born", cat:"La Familia"},
+  {es:"renunciar", en:"to give up / to quit", cat:"La Familia"},
+  {es:"reunirse (con)", en:"to meet", cat:"La Familia"},
+  {es:"proponerle matrimonio (a alguien)", en:"to propose (to someone)", cat:"La Familia"},
+  {es:"estar separado/a de", en:"to be separated from", cat:"La Familia"},
+  {es:"separarse (de)", en:"to separate", cat:"La Familia"},
+  {es:"el anillo (de compromiso)", en:"(engagement) ring", cat:"La Familia"},
+  {es:"la boda / el casamiento", en:"the wedding / act of wedding", cat:"La Familia"},
+  {es:"el matrimonio", en:"marriage", cat:"La Familia"},
+  {es:"una relación", en:"relationship", cat:"La Familia"},
+  {es:"el divorcio", en:"divorce", cat:"La Familia"},
+  {es:"la reunión familiar", en:"the family reunion", cat:"La Familia"},
+  {es:"el parentesco", en:"family relationship", cat:"La Familia"},
+  // TODO TIENE SOLUCION
+  {es:"una actitud (positiva/negativa)", en:"an attitude", cat:"Todo tiene solución"},
+  {es:"chocarle", en:"to hate / to bother", cat:"Todo tiene solución"},
+  {es:"combatir", en:"to fight (not physically) against", cat:"Todo tiene solución"},
+  {es:"el consejero", en:"the counselor", cat:"Todo tiene solución"},
+  {es:"dejar de + infinitivo", en:"to stop doing something", cat:"Todo tiene solución"},
+  {es:"la desigualdad", en:"inequality", cat:"Todo tiene solución"},
+  {es:"la discriminación", en:"discrimination", cat:"Todo tiene solución"},
+  {es:"equivocarse", en:"to make a mistake", cat:"Todo tiene solución"},
+  {es:"el estereotipo", en:"the stereotype", cat:"Todo tiene solución"},
+  {es:"la falta de (respeto)", en:"a lack of (respect)", cat:"Todo tiene solución"},
+  {es:"la fama", en:"fame / reputation", cat:"Todo tiene solución"},
+  {es:"hacia", en:"toward", cat:"Todo tiene solución"},
+  {es:"la ignorancia", en:"ignorance", cat:"Todo tiene solución"},
+  {es:"ignorante", en:"ignorant", cat:"Todo tiene solución"},
+  {es:"la igualdad", en:"equality", cat:"Todo tiene solución"},
+  {es:"una imagen (positiva/negativa)", en:"a (positive/negative) image", cat:"Todo tiene solución"},
+  {es:"una impresión equivocada", en:"a mistaken impression", cat:"Todo tiene solución"},
+  {es:"insistir en que…", en:"to insist on / that…", cat:"Todo tiene solución"},
+  {es:"justo vs injusto", en:"fair vs unfair", cat:"Todo tiene solución"},
+  {es:"juzgar", en:"to judge", cat:"Todo tiene solución"},
+  {es:"mejorarse", en:"to improve", cat:"Todo tiene solución"},
+  {es:"el prejuicio", en:"prejudice / judgement", cat:"Todo tiene solución"},
+  {es:"el respeto", en:"respect", cat:"Todo tiene solución"},
+  {es:"quejarse", en:"to complain", cat:"Todo tiene solución"},
+  {es:"respetar a alguien", en:"to respect someone", cat:"Todo tiene solución"},
+  // EXPRESIONES / EXPRESSIONS
+  {es:"Me (te/le/nos/os/les) choca la actitud de… hacia…", en:"I can't stand the attitude of … towards…", cat:"Expressions"},
+  {es:"¡No aguanto más!", en:"I can't take it anymore!", cat:"Expressions"},
+  {es:"No me gusta para nada.", en:"I don't like it at all.", cat:"Expressions"},
+  {es:"¡Esto es el colmo!", en:"This is the last straw!", cat:"Expressions"},
+  {es:"A mi parecer, no hay igualdad entre…", en:"The way I see it, there's no equality between…", cat:"Expressions"},
+  {es:"No me parece que (sea justo).", en:"I don't think it's fair.", cat:"Expressions"},
+  {es:"¡Qué va! Eso no es cierto.", en:"No way! That's not true.", cat:"Expressions"},
+  {es:"¡Al contrario! (No) estoy de acuerdo.", en:"On the contrary! I (dis)agree.", cat:"Expressions"},
+  {es:"No te olvides de…", en:"Don't forget to…", cat:"Expressions"},
+  {es:"¿Has pensado en…?", en:"Have you thought about…?", cat:"Expressions"},
+  {es:"Sería una buena/mala idea…", en:"It would be a good/bad idea…", cat:"Expressions"},
+  {es:"No te conviene…", en:"It's not good for you…", cat:"Expressions"},
+  {es:"No lo hice a propósito.", en:"I didn't do it on purpose.", cat:"Expressions"},
+  {es:"Te juro que…", en:"I swear that…", cat:"Expressions"},
+  {es:"Perdóname. No sé en qué estaba pensando.", en:"Forgive me. I don't know what I was thinking.", cat:"Expressions"},
+  {es:"Créeme que fue sin querer.", en:"Believe me, I didn't mean to do it.", cat:"Expressions"},
+  {es:"No quise hacerte daño.", en:"I didn't mean to hurt you.", cat:"Expressions"},
+  {es:"No quise ofenderte.", en:"I didn't mean to offend you.", cat:"Expressions"},
+  // EL VERANO
+  {es:"Acabar", en:"to finish", cat:"El Verano"},
+  {es:"Asistir a", en:"to attend", cat:"El Verano"},
+  {es:"Dar una caminata", en:"to take a walk", cat:"El Verano"},
+  {es:"Dejar en paz", en:"to leave alone", cat:"El Verano"},
+  {es:"Desafiar", en:"to challenge", cat:"El Verano"},
+  {es:"Descansar", en:"to rest", cat:"El Verano"},
+  {es:"Disfrutar de", en:"to enjoy", cat:"El Verano"},
+  {es:"Divertirse (e-ie)", en:"to have fun", cat:"El Verano"},
+  {es:"Entretener", en:"to entertain", cat:"El Verano"},
+  {es:"Extrañar a alguien", en:"to miss someone", cat:"El Verano"},
+  {es:"Hacer el senderismo", en:"to go hiking", cat:"El Verano"},
+  {es:"Ir de vacaciones", en:"to go on holiday", cat:"El Verano"},
+  {es:"Mantenerse en forma", en:"to keep fit", cat:"El Verano"},
+  {es:"Montar por bicicleta", en:"to ride a bike", cat:"El Verano"},
+  {es:"Nadar", en:"to swim", cat:"El Verano"},
+  {es:"Pasar tiempo con…", en:"to spend time with…", cat:"El Verano"},
+  {es:"Pasarlo bien/mal", en:"to have a good/bad time", cat:"El Verano"},
+  {es:"Pensar (e-ie) + infinitivo", en:"to plan to…", cat:"El Verano"},
+  {es:"Pernoctar", en:"to stay overnight", cat:"El Verano"},
+  {es:"Quedarse", en:"to remain / to stay", cat:"El Verano"},
+  {es:"Regresar / volver", en:"to return", cat:"El Verano"},
+  {es:"Relajarse", en:"to relax", cat:"El Verano"},
+  {es:"Tomar el sol", en:"to sunbathe", cat:"El Verano"},
+  {es:"afuera", en:"outside", cat:"El Verano"},
+  {es:"bajo techo / a dentro", en:"indoor", cat:"El Verano"},
+  {es:"una barbacoa", en:"barbecue", cat:"El Verano"},
+  {es:"el campamento", en:"camp", cat:"El Verano"},
+  {es:"el descanso", en:"rest", cat:"El Verano"},
+  {es:"el entretenimiento", en:"entertainment", cat:"El Verano"},
+  {es:"el helado", en:"ice cream", cat:"El Verano"},
+  {es:"la hoguera", en:"bonfire", cat:"El Verano"},
+  {es:"la loción protectora", en:"sunscreen", cat:"El Verano"},
+  {es:"la naturaleza", en:"nature", cat:"El Verano"},
+  // CÓMO SOMOS
+  {es:"aburrirse", en:"to get bored", cat:"¿Cómo somos?"},
+  {es:"acudir a", en:"to go to", cat:"¿Cómo somos?"},
+  {es:"aguantar", en:"to put up with", cat:"¿Cómo somos?"},
+  {es:"cansarse de", en:"to get tired of", cat:"¿Cómo somos?"},
+  {es:"dejarle frío/a", en:"to leave cold / not to like", cat:"¿Cómo somos?"},
+  {es:"estar loco/a por", en:"to be crazy about", cat:"¿Cómo somos?"},
+  {es:"estupendo/a", en:"stupendous", cat:"¿Cómo somos?"},
+  {es:"genial", en:"great", cat:"¿Cómo somos?"},
+  {es:"¡Qué lata!", en:"What a drag!", cat:"¿Cómo somos?"},
+  {es:"salir con…", en:"to go out with / to date", cat:"¿Cómo somos?"},
+  {es:"seguir (e-i) a (alguien)", en:"to follow (someone)", cat:"¿Cómo somos?"},
+  {es:"soportar", en:"to endure", cat:"¿Cómo somos?"},
+  {es:"ser bueno/malo para", en:"to be good/bad at", cat:"¿Cómo somos?"},
+  {es:"ser fanático/a de", en:"to be a fanatic about", cat:"¿Cómo somos?"},
+  {es:"soler (o-ue) + infinitivo", en:"to tend to / usually", cat:"¿Cómo somos?"},
+  {es:"desear + que + S", en:"to wish that…", cat:"¿Cómo somos?"},
+  {es:"alcanzar", en:"to reach", cat:"¿Cómo somos?"},
+  {es:"lograr", en:"to achieve", cat:"¿Cómo somos?"},
+  {es:"preocuparse por", en:"to worry about", cat:"¿Cómo somos?"},
+  {es:"pésimo", en:"terrible", cat:"¿Cómo somos?"},
+  {es:"abierto", en:"open", cat:"¿Cómo somos?"},
+  {es:"asombroso", en:"amazing", cat:"¿Cómo somos?"},
+  {es:"amigable", en:"friendly", cat:"¿Cómo somos?"},
+  {es:"atento", en:"attentive", cat:"¿Cómo somos?"},
+  {es:"celoso", en:"jealous", cat:"¿Cómo somos?"},
+  {es:"confiable", en:"reliable / trustworthy", cat:"¿Cómo somos?"},
+  {es:"confiar en", en:"to trust in", cat:"¿Cómo somos?"},
+  {es:"contar con", en:"to have / to count on", cat:"¿Cómo somos?"},
+  {es:"creído", en:"conceited / arrogant", cat:"¿Cómo somos?"},
+  {es:"criticón/a", en:"critical", cat:"¿Cómo somos?"},
+  {es:"(des)leal", en:"dis/loyal", cat:"¿Cómo somos?"},
+  {es:"generoso", en:"generous", cat:"¿Cómo somos?"},
+  {es:"grosero / maleducado", en:"rude / ill-mannered", cat:"¿Cómo somos?"},
+  {es:"honesto", en:"honest", cat:"¿Cómo somos?"},
+  {es:"inseguro", en:"insecure", cat:"¿Cómo somos?"},
+  {es:"seco", en:"dry / cold / unfriendly", cat:"¿Cómo somos?"},
+  {es:"solidario", en:"supportive", cat:"¿Cómo somos?"},
+  {es:"terco", en:"stubborn", cat:"¿Cómo somos?"},
+  {es:"tolerante", en:"tolerant", cat:"¿Cómo somos?"},
+  {es:"tener celos de", en:"to be jealous of", cat:"¿Cómo somos?"},
+  {es:"tener un malentendido", en:"to have a misunderstanding", cat:"¿Cómo somos?"},
+  // EMOCIONES + SUBJUNTIVO
+  {es:"gustarle que…", en:"somebody likes that…", cat:"Emociones + Subjuntivo"},
+  {es:"encantarle que…", en:"somebody loves that…", cat:"Emociones + Subjuntivo"},
+  {es:"fascinarle que…", en:"it fascinates somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"importarle que…", en:"somebody cares that… / it's important to somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"dolerle (o-ue) que…", en:"it hurts somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"molestarle que…", en:"it bothers somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"frustrarle que…", en:"it frustrates somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"fastidiarle que…", en:"it annoys somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"irritarle que…", en:"it irritates somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"preocuparle que…", en:"it worries somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"sorprenderle que…", en:"it surprises somebody that…", cat:"Emociones + Subjuntivo"},
+  {es:"temer que…", en:"to fear that…", cat:"Emociones + Subjuntivo"},
+  {es:"sentir (e-ie) que…", en:"to feel (sorry) that…", cat:"Emociones + Subjuntivo"},
+  {es:"estar + adj + que…", en:"to be (adj) that…", cat:"Emociones + Subjuntivo"},
+  {es:"odiar que…", en:"to hate that…", cat:"Emociones + Subjuntivo"},
+  // COMPARATIVOS
+  {es:"tan … como", en:"as … as", cat:"Comparativos"},
+  {es:"más … que", en:"more … than", cat:"Comparativos"},
+  {es:"menos … que", en:"less … than", cat:"Comparativos"},
+  {es:"mejor que", en:"better than", cat:"Comparativos"},
+  {es:"peor que", en:"worse than", cat:"Comparativos"},
+  {es:"más pequeño", en:"smaller", cat:"Comparativos"},
+  {es:"más grande", en:"bigger/larger", cat:"Comparativos"},
+  {es:"este / esta", en:"this (masc/fem)", cat:"Comparativos"},
+  {es:"ese / esa", en:"that (masc/fem)", cat:"Comparativos"},
+  {es:"aquel / aquella", en:"that far (masc/fem)", cat:"Comparativos"},
+  {es:"estos / estas", en:"these (masc/fem)", cat:"Comparativos"},
+  {es:"esos / esas", en:"those (masc/fem)", cat:"Comparativos"},
+  {es:"aquellos / aquellas", en:"those far (masc/fem)", cat:"Comparativos"},
+  // VERBOS CASEROS
+  {es:"Lavar(se)", en:"to wash (oneself)", cat:"Verbos Caseros"},
+  {es:"Limpiar", en:"to clean", cat:"Verbos Caseros"},
+  {es:"Pasar la aspiradora", en:"to vacuum", cat:"Verbos Caseros"},
+  {es:"Alimentar a (animal)", en:"to feed (animal)", cat:"Verbos Caseros"},
+  {es:"Regar (e-ie) las plantas", en:"to water the plants", cat:"Verbos Caseros"},
+  {es:"Poner la mesa", en:"to set the table", cat:"Verbos Caseros"},
+  {es:"Hacer la cama", en:"to make the bed", cat:"Verbos Caseros"},
+  {es:"Secar", en:"to dry", cat:"Verbos Caseros"},
+  {es:"Guardar (la ropa)", en:"to put it away", cat:"Verbos Caseros"},
+  {es:"Organizar", en:"to organize", cat:"Verbos Caseros"},
+  {es:"Andar al (animal)", en:"to walk (animal)", cat:"Verbos Caseros"},
+  {es:"Cocinar", en:"to cook", cat:"Verbos Caseros"},
+  {es:"Preparar", en:"to prepare", cat:"Verbos Caseros"},
+  {es:"Ayudar a (inf)", en:"to help to…", cat:"Verbos Caseros"},
+  {es:"Cortar el césped", en:"to cut the grass", cat:"Verbos Caseros"},
+  {es:"Barrer", en:"to sweep", cat:"Verbos Caseros"},
+  {es:"Planchar", en:"to iron", cat:"Verbos Caseros"},
+  {es:"Sacar la basura", en:"to take out the trash", cat:"Verbos Caseros"},
+  {es:"Doblar", en:"to fold", cat:"Verbos Caseros"},
+  {es:"Colgar (o-ue)", en:"to hang up", cat:"Verbos Caseros"},
+  // VE: AP
+  {es:"Acabar de + infinitivo", en:"to have just (done) – present", cat:"VE: AP"},
+  {es:"Añadir", en:"to add", cat:"VE: AP"},
+  {es:"Aprovechar", en:"to take advantage of", cat:"VE: AP"},
+  {es:"Compartir", en:"to share", cat:"VE: AP"},
+  {es:"Darse cuenta de que", en:"to realize that", cat:"VE: AP"},
+  {es:"Desarrollar(se)", en:"to develop (yourself)", cat:"VE: AP"},
+  {es:"Destacar", en:"to emphasize", cat:"VE: AP"},
+  {es:"Enterarse de", en:"to find out about", cat:"VE: AP"},
+  {es:"Experimentar", en:"to experience / experiment", cat:"VE: AP"},
+  {es:"Involucrar(se)", en:"to involve (self)", cat:"VE: AP"},
+  {es:"Lograr", en:"to achieve", cat:"VE: AP"},
+  {es:"Pertenecer", en:"to belong to", cat:"VE: AP"},
+  {es:"Realizar", en:"to carry out / do", cat:"VE: AP"},
+  {es:"Suceder", en:"to happen", cat:"VE: AP"},
+  {es:"Vincular(se)", en:"to link (self)", cat:"VE: AP"},
+  {es:"El apoyo / apoyar", en:"support / to support", cat:"VE: AP"},
+  {es:"El aumento / aumentar", en:"increase / to increase", cat:"VE: AP"},
+  {es:"La demora / demorar", en:"delay / to delay", cat:"VE: AP"},
+  {es:"La destreza", en:"skill", cat:"VE: AP"},
+  {es:"El dispositivo", en:"device", cat:"VE: AP"},
+  {es:"El orgullo", en:"pride", cat:"VE: AP"},
+  {es:"El propósito", en:"purpose", cat:"VE: AP"},
+  {es:"La semejanza", en:"similarity", cat:"VE: AP"},
+  {es:"La (des)ventaja", en:"(dis)advantage", cat:"VE: AP"},
+  {es:"apropiado", en:"appropriate", cat:"VE: AP"},
+  {es:"corriente", en:"current / now", cat:"VE: AP"},
+  {es:"demasiado/a", en:"too much", cat:"VE: AP"},
+  {es:"disponible", en:"available", cat:"VE: AP"},
+  {es:"hispanohablante", en:"Spanish-speaking", cat:"VE: AP"},
+  {es:"imprescindible", en:"essential", cat:"VE: AP"},
+  {es:"insólito", en:"unusual", cat:"VE: AP"},
+  {es:"sencillo", en:"simple", cat:"VE: AP"},
+  {es:"útil", en:"useful", cat:"VE: AP"},
+  {es:"Además", en:"furthermore", cat:"VE: AP"},
+  {es:"Aunque + subjuntivo", en:"even though", cat:"VE: AP"},
+  {es:"De hecho", en:"in fact", cat:"VE: AP"},
+  {es:"Por eso", en:"therefore", cat:"VE: AP"},
+  // NOTICIAS
+  {es:"¿Qué sabes de…?", en:"What do you know about…?", cat:"Noticias"},
+  {es:"¿Qué me cuentas de…?", en:"What can you tell me about…?", cat:"Noticias"},
+  {es:"¿Qué anda haciendo…?", en:"What is somebody up to?", cat:"Noticias"},
+  {es:"Pues, sigue + ando/iendo", en:"Well, (he/she) is still …-ing", cat:"Noticias"},
+  {es:"Según tengo entendido…", en:"From what I understand…", cat:"Noticias"},
+  {es:"Fíjate que…", en:"Get this…", cat:"Noticias"},
+  {es:"¡No me digas!", en:"You don't say!", cat:"Noticias"},
+  {es:"Me has dejado boquiabierto.", en:"You have left me speechless.", cat:"Noticias"},
+  {es:"No me extraña que…", en:"It doesn't surprise me that…", cat:"Noticias"},
+  {es:"Que pena que…", en:"What a pity that…", cat:"Noticias"},
+  {es:"ya no", en:"no longer", cat:"Noticias"},
+  // ADJECTIVES / EMOCIONES
+  {es:"emocionado (estar)", en:"excited", cat:"Adjetivos"},
+  {es:"emocionante (ser)", en:"exciting", cat:"Adjetivos"},
+  {es:"entretenido", en:"entertaining", cat:"Adjetivos"},
+  {es:"lleno vs vacío (estar)", en:"full vs empty", cat:"Adjetivos"},
+  {es:"motivado", en:"motivated", cat:"Adjetivos"},
+  {es:"relajante", en:"relaxing", cat:"Adjetivos"},
+  {es:"sobresaliente", en:"outstanding", cat:"Adjetivos"},
+  {es:"solitario", en:"lonely / alone", cat:"Adjetivos"},
+  {es:"perezoso", en:"lazy", cat:"Adjetivos"},
+  {es:"agradable", en:"pleasant / nice", cat:"Adjetivos"},
+  {es:"complicado", en:"complicated", cat:"Adjetivos"},
+  {es:"desafiante", en:"challenging", cat:"Adjetivos"},
+  {es:"disfrutable", en:"enjoyable", cat:"Adjetivos"},
+];
+
+const CATEGORIES = ["All", ...new Set(ALL_CARDS.map(c => c.cat))];
+let activeCategory = "All";
+let currentMode = "flash";
+let deck = [];
+let currentIndex = 0;
+let quizScore = 0;
+let quizTotal = 0;
+let streak = 0;
+
+function filteredCards() {
+  return activeCategory === "All" ? ALL_CARDS : ALL_CARDS.filter(c => c.cat === activeCategory);
+}
+
+function buildCategories() {
+  const cont = document.getElementById('categories');
+  cont.innerHTML = CATEGORIES.map(cat =>
+    `<button class="category-btn ${cat===activeCategory?'active':''}" onclick="selectCategory('${cat.replace(/'/g,"\\'")}')"> ${cat}</button>`
+  ).join('');
+}
+
+function selectCategory(cat) {
+  activeCategory = cat;
+  buildCategories();
+  deck = [...filteredCards()];
+  currentIndex = 0;
+  if(currentMode==='flash') renderCard();
+  if(currentMode==='quiz') { quizScore=0; quizTotal=0; streak=0; newQuestion(); }
+  if(currentMode==='browse') renderBrowse();
+}
+
+function setMode(m) {
+  currentMode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i)=>{
+    b.classList.toggle('active', ['flash','quiz','browse'][i]===m);
+  });
+  document.getElementById('flashcard-section').classList.toggle('hidden', m!=='flash');
+  document.getElementById('quiz-section').classList.toggle('hidden', m!=='quiz');
+  document.getElementById('browse-section').style.display = m==='browse'?'block':'none';
+  if(m==='flash'){ deck=[...filteredCards()]; currentIndex=0; renderCard(); }
+  if(m==='quiz'){ deck=[...filteredCards()]; quizScore=0; quizTotal=0; streak=0; newQuestion(); }
+  if(m==='browse') renderBrowse();
+}
+
+function renderCard() {
+  const fc = document.getElementById('fc');
+  fc.classList.remove('flipped');
+  const card = deck[currentIndex];
+  document.getElementById('fc-tag').textContent = card.cat;
+  document.getElementById('fc-word').textContent = card.en;
+  document.getElementById('fc-trans').textContent = card.es;
+  document.getElementById('fc-notes').textContent = '';
+  const total = deck.length;
+  document.getElementById('counter').textContent = `${currentIndex+1} / ${total}`;
+  document.getElementById('prog').style.width = `${((currentIndex+1)/total)*100}%`;
+  document.getElementById('prev-btn').disabled = currentIndex===0;
+  document.getElementById('next-btn').disabled = currentIndex===total-1;
+}
+
+function flipCard() {
+  document.getElementById('fc').classList.toggle('flipped');
+}
+function prevCard() { if(currentIndex>0){currentIndex--;renderCard();} }
+function nextCard() { if(currentIndex<deck.length-1){currentIndex++;renderCard();} }
+function shuffleDeck() {
+  deck = [...filteredCards()].sort(()=>Math.random()-0.5);
+  currentIndex=0; renderCard();
+}
+
+// QUIZ
+let correctAnswer = '';
+function newQuestion() {
+  const cards = filteredCards();
+  if(cards.length < 4) return;
+  document.getElementById('q-score').textContent = quizScore;
+  document.getElementById('q-total').textContent = quizTotal;
+  document.getElementById('q-streak').textContent = streak>1?`🔥 ${streak} streak`:'';
+  const shuffled = [...cards].sort(()=>Math.random()-0.5);
+  const q = shuffled[0];
+  const wrongs = shuffled.slice(1,4).map(c=>c.es);
+  correctAnswer = q.es;
+  document.getElementById('q-word').textContent = q.en;
+  const choices = [q.es,...wrongs].sort(()=>Math.random()-0.5);
+  const cont = document.getElementById('q-choices');
+  cont.innerHTML = choices.map(c=>
+    `<button class="quiz-choice" onclick="checkAnswer(this,'${c.replace(/'/g,"\\'")}')">${c}</button>`
+  ).join('');
+  document.getElementById('next-q').disabled = true;
+}
+
+function checkAnswer(btn, answer) {
+  document.querySelectorAll('.quiz-choice').forEach(b=>b.disabled=true);
+  quizTotal++;
+  if(answer===correctAnswer){
+    btn.classList.add('correct');
+    quizScore++;
+    streak++;
+  } else {
+    btn.classList.add('wrong');
+    streak=0;
+    document.querySelectorAll('.quiz-choice').forEach(b=>{
+      if(b.textContent===correctAnswer) b.classList.add('correct');
+    });
+  }
+  document.getElementById('q-score').textContent = quizScore;
+  document.getElementById('q-total').textContent = quizTotal;
+  document.getElementById('q-streak').textContent = streak>1?`🔥 ${streak} streak`:'';
+  document.getElementById('next-q').disabled = false;
+}
+
+function nextQuestion(){ newQuestion(); }
+
+// BROWSE
+function renderBrowse() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const cards = filteredCards().filter(c=>
+    !q || c.es.toLowerCase().includes(q) || c.en.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q)
+  );
+  document.getElementById('browse-body').innerHTML = cards.map(c=>`
+    <tr>
+      <td class="es-word">${c.es}</td>
+      <td class="en-word">${c.en}</td>
+      <td><span class="cat-badge">${c.cat}</span></td>
+    </tr>
+  `).join('');
+}
+
+// INIT
+buildCategories();
+deck = [...ALL_CARDS];
+renderCard();
+</script>
+</body>
+</html>
